@@ -7,7 +7,7 @@
 <title>Pāli Converter</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,500;0,9..144,700;1,9..144,500&family=Inter:wght@400;500;600;700;800&family=Noto+Sans+Myanmar:wght@400;600;700&display=swap" rel="stylesheet" media="print" onload="this.media='all'">
 <style>
 :root{
  color-scheme:dark;
@@ -178,6 +178,27 @@ main::before{
  background-repeat:no-repeat;background-position:right 14px center;
 }
 
+/* Source / Target script pickers (new) */
+.intro .direction-picker{display:none}
+.script-bar{
+ position:relative;display:grid;grid-template-columns:1fr 44px 1fr;gap:18px;align-items:end;
+ padding:24px 28px 0;
+}
+.script-pick{display:grid;gap:6px;min-width:0}
+.script-pick label{
+ color:var(--gold);font-size:.66rem;font-weight:700;letter-spacing:.14em;text-transform:uppercase;
+}
+.script-pick select{
+ appearance:none;-webkit-appearance:none;width:100%;
+ border:1px solid var(--line-strong);border-radius:12px;
+ background:var(--surface-input);color:var(--text);
+ padding:11px 38px 11px 14px;font-size:.9rem;font-weight:600;cursor:pointer;
+ background-image:url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%23e4c56a' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'><polyline points='6 9 12 15 18 9'/></svg>");
+ background-repeat:no-repeat;background-position:right 14px center;
+}
+.script-arrow{display:grid;place-items:center;height:44px;color:var(--gold)}
+.script-arrow svg{width:18px;height:18px}
+
 /* Workbench */
 .workbench{
  display:grid;grid-template-columns:1fr auto 1fr;gap:18px;padding:24px 28px;align-items:stretch;
@@ -270,6 +291,7 @@ footer .divider{
  .intro{padding:22px 20px 20px;flex-direction:column;align-items:stretch;gap:16px}
  .direction-picker{min-width:0}
  .actions{padding:4px 20px 20px}
+ .script-bar{padding:20px 20px 0;gap:10px;grid-template-columns:1fr 24px 1fr}
 }
 @media (max-width:560px){
  .shell{width:calc(100% - 20px);padding-top:24px}
@@ -281,6 +303,7 @@ footer .divider{
  .spacer{display:none}
  textarea{min-height:200px;font-size:1rem}
  #output{font-size:1.1rem}
+ .script-pick select{padding:10px 30px 10px 11px;font-size:.84rem;background-position:right 10px center}
 }
 @media (prefers-reduced-motion:reduce){
  *{transition:none!important;animation:none!important}
@@ -340,6 +363,28 @@ footer .divider{
     <option value="shan-to-burmese">Shan Pāli to Burmese Pāli</option>
     <option value="burmese-to-roman">Burmese Pāli to Roman Pāli</option>
     <option value="burmese-to-shan">Burmese Pāli to Shan Pāli</option>
+   </select>
+  </div>
+ </section>
+
+ <section class="script-bar" aria-label="Choose scripts">
+  <div class="script-pick">
+   <label for="source-script" id="source-script-label">Source script</label>
+   <select id="source-script">
+    <option value="roman">Roman Pāli</option>
+    <option value="shan">Shan Pāli</option>
+    <option value="burmese">Burmese Pāli</option>
+   </select>
+  </div>
+  <div class="script-arrow" aria-hidden="true">
+   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><line x1="4" y1="12" x2="20" y2="12"/><polyline points="14 6 20 12 14 18"/></svg>
+  </div>
+  <div class="script-pick">
+   <label for="target-script" id="target-script-label">Target script</label>
+   <select id="target-script">
+    <option value="roman">Roman Pāli</option>
+    <option value="shan">Shan Pāli</option>
+    <option value="burmese">Burmese Pāli</option>
    </select>
   </div>
  </section>
@@ -480,12 +525,16 @@ function consonantVowelSign(s,i,v){
  if(v==="e"||v==="ē")return "ဵ";
  return signs[v];
 }
+function independentVowelForm(s,i,v){
+ if(v==="e"||v==="ē")return consonantVowelSign(s,i,v)==="ဵ"?"ဢဵ":independent[v];
+ return independent[v];
+}
 function convertWord(raw,phraseStart=false){
  const s=normalize(raw);if(references[s])return references[s];let out="",i=0;
  while(i<s.length){
   const independentMatch=["aṃ","iṃ","uṃ","ā","ī","ū","ē","a","i","u","e","o"].find(v=>s.startsWith(v,i));
   const c=matchConsonant(s,i);
-  if(!c&&independentMatch){out+=independent[independentMatch];i+=independentMatch.length;continue;}
+  if(!c&&independentMatch){out+=independentVowelForm(s,i,independentMatch);i+=independentMatch.length;continue;}
   if(c){
    const after=i+c.roman.length;
    const medials=readMedials(s,after);
@@ -493,7 +542,8 @@ function convertWord(raw,phraseStart=false){
    const next=matchConsonant(s,after);
    if(next){
     const afterPair=after+next.roman.length,tail=readMedials(s,afterPair);
-    const isPhraseInitialH=(c.roman==="h"||next.roman==="h")&&phraseStart&&i===0;out+=c.out+(!isPhraseInitialH?"်":"")+next.out+tail.out;i=tail.index;const v=matchVowel(s,i);if(v){out+=consonantVowelSign(s,i,v);i+=v.length;}continue;
+    const isWordInitialCCV=i===0&&!tail.out&&Boolean(matchVowel(s,tail.index));
+    out+=c.out+(!isWordInitialCCV?"်":"")+next.out+tail.out;i=tail.index;const v=matchVowel(s,i);if(v){out+=consonantVowelSign(s,i,v);i+=v.length;}continue;
    }
    out+=c.out;i=after;const v=matchVowel(s,i);if(v){out+=consonantVowelSign(s,i,v);i+=v.length;}continue;
   }
@@ -570,7 +620,7 @@ function convertBurmeseText(text){
 }
 const shanReferences=Object.fromEntries(Object.entries(references).map(([roman,shan])=>[shan,roman]));
 const reverseConsonants=consonants.filter(([roman])=>roman!=="w").map(([roman,script])=>({roman,script})).sort((a,b)=>b.script.length-a.script.length);
-const independentReverse=[["ဢိံ","iṃ"],["ဢုံ","uṃ"],["ဢံ","aṃ"],["ဢေႃ","o"],["ဢႃ","ā"],["ဢီ","ī"],["ဢူ","ū"],["ဢေ","e"],["ဢိ","i"],["ဢု","u"],["ဢ","a"]];
+const independentReverse=[["ဢိံ","iṃ"],["ဢုံ","uṃ"],["ဢံ","aṃ"],["ဢေႃ","o"],["ဢႃ","ā"],["ဢီ","ī"],["ဢူ","ū"],["ဢဵ","e"],["ဢေ","e"],["ဢိ","i"],["ဢု","u"],["ဢ","a"]];
 const reverseVowels=[["ေၢ","o"],["ေႃ","o"],["ဵ","e"],["ႃ","ā"],["ၢ","ā"],["ိ","i"],["ီ","ī"],["ု","u"],["ူ","ū"],["ေ","e"]];
 function matchShanConsonant(s,i){for(const c of reverseConsonants)if(s.startsWith(c.script,i))return c;return null;}
 function matchShanVowel(s,i){for(const [script,roman] of reverseVowels)if(s.startsWith(script,i))return{script,roman};return null;}
@@ -699,6 +749,41 @@ updateDirectionLabels();syncCounts();
  document.getElementById("input").addEventListener("input",()=>updateCounts());
  document.getElementById("output").addEventListener("input",()=>updateCounts());
  applyLanguage(saved);
+})();
+</script>
+
+<script>
+/* Source script / Target script pickers (new).
+   They only set the existing hidden "direction" dropdown, so every
+   conversion rule, sound, theme and language feature above works unchanged. */
+(() => {
+ const root=document.documentElement,direction=document.getElementById("direction"),languageSelect=document.getElementById("ui-language");
+ const src=document.getElementById("source-script"),tgt=document.getElementById("target-script");
+ const srcLabel=document.getElementById("source-script-label"),tgtLabel=document.getElementById("target-script-label");
+ const text={
+  en:{source:"Source script",target:"Target script",names:{roman:"Roman Pāli",shan:"Shan Pāli",burmese:"Burmese Pāli"}},
+  shn:{source:"လိၵ်ႈဢၼ်တေပိၼ်ႇ",target:"လိၵ်ႈဢၼ်ပိၼ်ႇယဝ်ႉ",names:{roman:"ပႃႇလိ ရူဝ်ႇမၢၼ်ႇ",shan:"ပႃႇလိ တႆး",burmese:"ပႃႇလိ မၢၼ်ႈ"}},
+  my:{source:"ပြောင်းလဲမည့် စာသား",target:"ပြောင်းလဲပြီး စာသား",names:{roman:"ရိုမန် ပါဠိ",shan:"ရှမ်း ပါဠိ",burmese:"မြန်မာ ပါဠိ"}}
+ };
+ const readDirection=()=>{const [s,t]=direction.value.split("-to-");src.value=s;tgt.value=t;};
+ const applyPair=changed=>{
+  let s=src.value,t=tgt.value;
+  const [oldS,oldT]=direction.value.split("-to-");
+  if(s===t){if(changed==="source")t=oldS;else s=oldT;}
+  const next=s+"-to-"+t;
+  if(direction.value!==next){direction.value=next;direction.dispatchEvent(new Event("change"));}
+  readDirection();
+ };
+ const paintLabels=()=>{
+  const t=text[root.lang]||text.en;
+  srcLabel.textContent=t.source;tgtLabel.textContent=t.target;
+  [src,tgt].forEach(sel=>Array.from(sel.options).forEach(o=>{o.textContent=t.names[o.value];}));
+ };
+ src.addEventListener("change",()=>applyPair("source"));
+ tgt.addEventListener("change",()=>applyPair("target"));
+ direction.addEventListener("change",readDirection);
+ languageSelect.addEventListener("change",paintLabels);
+ paintLabels();readDirection();
 })();
 </script>
 </body>
