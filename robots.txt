@@ -2,4 +2,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://isosamanera.github.io/Pali_Converter/sitemap.xml
+Sitemap: https://lsosamanera.github.io/Pali_Converter/sitemap.xml
